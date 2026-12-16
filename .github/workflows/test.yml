@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       snapshot:
-        description: 'Snapshot release tag (e.g. snap-2c3a8e7)'
+        description: 'Snapshot release tag (e.g. snap-1b7a015)'
         required: true
         type: string
       plan:
@@ -18,7 +18,7 @@ permissions:
   actions: read
 
 env:
-  PW_VERSION: '1.52.0'
+  PW_VERSION: '1.66.0'
 
 jobs:
   plan:
@@ -129,6 +129,13 @@ jobs:
           gh release download "${{ inputs.snapshot }}" --repo "${{ github.repository }}" --pattern "*.tar.zst" --dir .snap
           tar --zstd -xf .snap/*.tar.zst
           rm -rf .snap
+          # Optional split-math optimization: if math books weren't bundled in snapshot, fetch immutable math-books release
+          if [ ! -f work/math/books/base.jsonl.zst ]; then
+            mkdir -p work/math/books
+            if gh release view math-books --repo "${{ github.repository }}" >/dev/null 2>&1; then
+              gh release download math-books --repo "${{ github.repository }}" --dir work/math/books --clobber
+            fi
+          fi
 
       - name: Setup Node 22
         uses: actions/setup-node@v4
@@ -157,7 +164,7 @@ jobs:
             .ci-pw
             ~/.cache/ms-playwright
             ~/Library/Caches/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ env.PW_VERSION }}-v1
+          key: ${{ runner.os }}-playwright-${{ env.PW_VERSION }}-v2
 
       - name: Install Playwright & browsers (chromium, webkit)
         run: |
