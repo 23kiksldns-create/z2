@@ -108,6 +108,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
       - name: Ensure zstd & ffmpeg
@@ -205,6 +206,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix: ${{ fromJson(needs.plan.outputs.post_matrix) }}
     steps:
       - name: Ensure zstd
