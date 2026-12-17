@@ -12,6 +12,11 @@ on:
         required: true
         default: 'smoke'
         type: string
+      parallel:
+        description: 'Adaptive max-parallel computed by ci.sh (3..10, AGENTS.md §13)'
+        required: false
+        default: '4'
+        type: string
 
 permissions:
   contents: read
