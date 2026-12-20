@@ -1,4 +1,5 @@
 name: Z2 Test Matrix
+run-name: Z2 ${{ inputs.plan }} ${{ inputs.snapshot }}
 
 on:
   workflow_dispatch:
@@ -45,12 +46,31 @@ jobs:
 
       - name: Download snapshot manifest
         env:
+          TAG: ${{ inputs.snapshot }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^snap-[0-9a-f]{10}$ ]]
           mkdir -p .snap
-          gh release download "${{ inputs.snapshot }}" --repo "${{ github.repository }}" --pattern "*.tar.zst" --dir .snap
-          tar --zstd -xf .snap/*.tar.zst qa/ci
-          rm -rf .snap
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$TAG.json" --dir .snap
+          gh release download snap-0551807 --repo "$GITHUB_REPOSITORY" --pattern "*.tar.zst" --dir .snap
+          echo "0aaecf4f81b054303df7875c84c70029176e2d123d5e09ddd86319e90b158265  .snap/snap-0551807.tar.zst" | sha256sum -c -
+          tar --zstd -xf .snap/snap-0551807.tar.zst
+          python3 - "$TAG" <<'PY_DELTA'
+          from pathlib import Path
+          import base64, json, hashlib, sys
+          tag=sys.argv[1]
+          d=json.loads(Path('.snap',tag+'.json').read_text())
+          assert d['source'][:10]==tag[5:]
+          for f,(sha,body) in d['files'].items():
+              p=Path(f)
+              assert not p.is_absolute() and '..' not in p.parts and p.parts[0] in ('qa','work','scripts')
+              if body:
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  p.write_bytes(base64.b64decode(body))
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==sha,f
+          print(tag, d['source'],len(d['files']))
+          PY_DELTA
 
       - name: Parse qa/ci/PLANS.json
         id: parse
@@ -129,12 +149,31 @@ jobs:
 
       - name: Download & unpack snapshot
         env:
+          TAG: ${{ inputs.snapshot }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^snap-[0-9a-f]{10}$ ]]
           mkdir -p .snap
-          gh release download "${{ inputs.snapshot }}" --repo "${{ github.repository }}" --pattern "*.tar.zst" --dir .snap
-          tar --zstd -xf .snap/*.tar.zst
-          rm -rf .snap
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$TAG.json" --dir .snap
+          gh release download snap-0551807 --repo "$GITHUB_REPOSITORY" --pattern "*.tar.zst" --dir .snap
+          echo "0aaecf4f81b054303df7875c84c70029176e2d123d5e09ddd86319e90b158265  .snap/snap-0551807.tar.zst" | sha256sum -c -
+          tar --zstd -xf .snap/snap-0551807.tar.zst
+          python3 - "$TAG" <<'PY_DELTA'
+          from pathlib import Path
+          import base64, json, hashlib, sys
+          tag=sys.argv[1]
+          d=json.loads(Path('.snap',tag+'.json').read_text())
+          assert d['source'][:10]==tag[5:]
+          for f,(sha,body) in d['files'].items():
+              p=Path(f)
+              assert not p.is_absolute() and '..' not in p.parts and p.parts[0] in ('qa','work','scripts')
+              if body:
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  p.write_bytes(base64.b64decode(body))
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==sha,f
+          print(tag, d['source'],len(d['files']))
+          PY_DELTA
           if [ ! -f work/math/books/base.jsonl.zst ]; then
             mkdir -p work/math/books
             if gh release view math-books --repo "${{ github.repository }}" >/dev/null 2>&1; then
@@ -303,12 +342,31 @@ jobs:
 
       - name: Download & unpack snapshot
         env:
+          TAG: ${{ inputs.snapshot }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^snap-[0-9a-f]{10}$ ]]
           mkdir -p .snap
-          gh release download "${{ inputs.snapshot }}" --repo "${{ github.repository }}" --pattern "*.tar.zst" --dir .snap
-          tar --zstd -xf .snap/*.tar.zst
-          rm -rf .snap
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$TAG.json" --dir .snap
+          gh release download snap-0551807 --repo "$GITHUB_REPOSITORY" --pattern "*.tar.zst" --dir .snap
+          echo "0aaecf4f81b054303df7875c84c70029176e2d123d5e09ddd86319e90b158265  .snap/snap-0551807.tar.zst" | sha256sum -c -
+          tar --zstd -xf .snap/snap-0551807.tar.zst
+          python3 - "$TAG" <<'PY_DELTA'
+          from pathlib import Path
+          import base64, json, hashlib, sys
+          tag=sys.argv[1]
+          d=json.loads(Path('.snap',tag+'.json').read_text())
+          assert d['source'][:10]==tag[5:]
+          for f,(sha,body) in d['files'].items():
+              p=Path(f)
+              assert not p.is_absolute() and '..' not in p.parts and p.parts[0] in ('qa','work','scripts')
+              if body:
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  p.write_bytes(base64.b64decode(body))
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==sha,f
+          print(tag, d['source'],len(d['files']))
+          PY_DELTA
 
       - name: Download parallel task artifacts
         uses: actions/download-artifact@v4
